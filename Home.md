@@ -1,9 +1,12 @@
-This project compares the interaction networks for functional analysis studies. The commonly used networks are gene and protein
-interaction networks. 
+This project compares the gene, protein and [proteoform](https://github.com/PathwayAnalysisPlatform/ProteoformNetworks/wiki/Concepts#proteoform) networks for functional analysis studies. 
 
-With this project we prove that proteoform networks have multiple [advantages](#link-to-comparison-page) for functional analysis over protein or gene networks.
+Basic concepts are explained [here](https://github.com/PathwayAnalysisPlatform/ProteoformNetworks/wiki/Concepts).
 
-* Link to the concept explanations
-* Network comparison
-+ Network representation.
-* Test networks: Data sources and creation method
+We want to prove that proteoform networks provide multiple advantages for functional analysis over protein or gene networks.
+
+Therefore we provide examples for the following assertions:
+
+1. [More specific reaction and pathway mapping](https://github.com/PathwayAnalysisPlatform/ProteoformNetworks/wiki/1-node-degree-reduction)
+1. [Disease modules in Proteoform networks have robustness and network properties](https://github.com/PathwayAnalysisPlatform/ProteoformNetworks/wiki/2-Percolation-Analysis)
+1. [Proteoform networks can dismantle artefactual module overlap](https://github.com/PathwayAnalysisPlatform/ProteoformNetworks/wiki/3-Artefactual-Overlaps-Detection)
+1. [Proteoform networks can show key post translational modifications linking multiple diseases or biological processes](https://github.com/PathwayAnalysisPlatform/ProteoformNetworks/wiki/4-key-PTMs-overlap)
