@@ -1,0 +1,238 @@
+# Steps to execute
+
+# Artefactual overlap
+
+* Get the protein and proteoform lists from the graph database in NEO4J console.
+
+Gene list:
+~~~~
+MATCH (ewas:EntityWithAccessionedSequence{speciesName:'Homo sapiens'})-[:referenceEntity]->(re:ReferenceEntity{databaseName:'UniProt'})
+WITH re.identifier as protein, re.geneName as genes
+WHERE size(genes) > 0  
+UNWIND genes as GENE
+RETURN DISTINCT GENE
+~~~~
+
+Protein list:
+~~~~
+MATCH (pe:PhysicalEntity{speciesName:"Homo sapiens"})-[:referenceEntity]->(re:ReferenceEntity{databaseName:"UniProt"})
+RETURN DISTINCT re.identifier as PROTEIN
+~~~~
+
+Proteoform list:
+~~~~
+MATCH (pe:PhysicalEntity{speciesName:'Homo sapiens'})-[:referenceEntity]->(re:ReferenceEntity{databaseName:'UniProt'})
+WITH DISTINCT pe, re
+OPTIONAL MATCH (pe)-[:hasModifiedResidue]->(tm:TranslationalModification)-[:psiMod]->(mod:PsiMod)
+WITH DISTINCT pe,
+                re.identifier AS PROTEIN,
+                CASE WHEN re.variantIdentifier IS NOT NULL THEN re.variantIdentifier ELSE re.identifier END AS ISOFORM,
+                tm.coordinate as COORDINATE, 
+                mod.identifier as TYPE 
+ORDER BY TYPE, COORDINATE
+WITH DISTINCT pe, PROTEIN, ISOFORM,
+                COLLECT(TYPE + ":" + CASE WHEN COORDINATE IS NOT NULL THEN COORDINATE ELSE "null" END) AS PTMS
+RETURN DISTINCT PROTEIN, ISOFORM + PTMS as PROTEOFORM
+~~~~
+
+Then convert the proteoform format from NEO4J to SIMPLE. Use PathwayMatcher class called ProteoformFormatConverter.
+~~~~
+java -cp PathwayMatcher.jar no.uib.pap.pathwaymatcher.tools.ProteoformFormatConverter reactome/ all_proteoforms_neo4j.csv all_proteoforms.csv
+~~~~
+
+* Find out the gene, protein and proteoform members of each pathway. For this we execute PathwayMatcher and get the whole search result.
+
+Genes:
+~~~~
+java -jar PathwayMatcher.jar -t gene -i reactome/all_genes.csv -o reactome/all_genes/
+~~~~
+
+Proteins:
+~~~~
+java -jar PathwayMatcher.jar -t uniprot -i reactome/all_proteins.csv -o reactome/all_proteins/
+~~~~
+
+Proteoforms:
+~~~~
+java -jar PathwayMatcher.jar -t proteoform -i reactome/all_proteoforms.csv -o reactome/all_proteoforms/ -m strict
+~~~~
+
+* Execute main C++ program to create the pathway sets and calculate overlaps:
+~~~~
+g++ src/3_artefactual_overlap/artefactual_overlap.cpp src/main.cpp -O3 -o Debug/analysis.exe
+~~~~
+
+From the report file ("reports/3_artefactual_overlap_analysis.txt") choose a pair of pathways to see the variation in overlap.
+
+* Get members of both pathways at the different levels of granularity. The pathway names, isoforms and post translational modifications responsible for decomposing the artefactual overlap will show up.
+
+Genes:
+~~~~
+MATCH (pathway:Pathway{speciesName:"Homo sapiens"})-[:hasEvent*]->(rle:Reaction{speciesName:"Homo sapiens"}),
+      (rle)-[:input|output|catalystActivity|physicalEntity|regulatedBy|regulator|hasComponent|hasMember|hasCandidate*]->(pe:PhysicalEntity{speciesName:"Homo sapiens"})-[:referenceEntity]->(re:ReferenceEntity{databaseName:'UniProt'})
+WITH pathway, rle, re.identifier as protein, re.geneName as genes
+WHERE size(genes) > 0 AND pathway.stId IN ["R-HSA-110056", "R-HSA-6783783"]
+UNWIND genes as gene
+WITH DISTINCT pathway, gene, protein
+RETURN DISTINCT collect(DISTINCT pathway.stId), gene
+~~~~
+
+Proteins:
+~~~~
+MATCH (pathway:Pathway{speciesName:"Homo sapiens"})-[:hasEvent*]->(rle:Reaction{speciesName:"Homo sapiens"}),
+      (rle)-[:input|output|catalystActivity|physicalEntity|regulatedBy|regulator|hasComponent|hasMember|hasCandidate*]->(pe:PhysicalEntity{speciesName:"Homo sapiens"})-[:referenceEntity]->(re:ReferenceEntity{databaseName:'UniProt'})
+      WHERE pathway.stId IN ["R-HSA-110056", "R-HSA-6783783"]
+RETURN DISTINCT collect(DISTINCT pathway.stId), re.identifier
+~~~~
+
+Proteoforms:
+~~~~
+MATCH (pathway:Pathway{speciesName:"Homo sapiens"})-[:hasEvent*]->(rle:Reaction{speciesName:"Homo sapiens"}),
+      (rle)-[:input|output|catalystActivity|physicalEntity|regulatedBy|regulator|hasComponent|hasMember|hasCandidate*]->(pe:PhysicalEntity{speciesName:"Homo sapiens"})-[:referenceEntity]->(re:ReferenceEntity{databaseName:'UniProt'})
+      WHERE pathway.stId IN ["R-HSA-109703", "R-HSA-111447"]
+WITH DISTINCT pathway, rle, pe, re
+OPTIONAL MATCH (pe)-[:hasModifiedResidue]->(tm:TranslationalModification)-[:psiMod]->(mod:PsiMod)
+WITH DISTINCT pathway, rle.stId as reaction, pe.stId AS physicalEntity,
+                re.identifier AS protein, re.variantIdentifier AS isoform,  tm.coordinate as coordinate, 
+                mod.identifier as type 
+ORDER BY type, coordinate
+WITH DISTINCT pathway, reaction, physicalEntity, protein,
+                CASE WHEN isoform IS NOT NULL THEN isoform ELSE protein END as isoform,
+                COLLECT(type + ":" + CASE WHEN coordinate IS NOT NULL THEN coordinate ELSE "null" END) AS ptms
+RETURN DISTINCT collect(DISTINCT pathway.stId), isoform, ptms
+ORDER BY isoform, ptms
+~~~~
+
+## Examples of modified overlap
+
+Follow the same steps of the artefactual overlap.
+
+## Disease modules
+
+* Download the data of all GWAS from https://www.ncbi.nlm.nih.gov/gap/phegeni and store it at resources/PheGenI/
+
+# Degree reduction
+
+## Set up the environment
+
+* Install Neo4j Community Server following the [instructions](https://neo4j.com/docs/operations-manual/current/installation/).
+  * Download [Neo4j Community Edition 3.5.0](https://neo4j.com/download-center/#releases)
+  * Extract to a location that does not require super user permissions, such as "C:\Users\username\\"
+  * This directory will be the Neo4j home, i.e. "C:\Users\username\neo4j-community-3.5.0\\"
+
+* Download Reactome Graph database from [downloads page](https://reactome.org/download-data).
+
+* Extract the compressed *reactome.graphdb.tgz* graph database file to the databases directory in the Neo4j home:
+i.e. "C:\Users\username\neo4j-community-3.5.0\data\databases\\"
+* If the file is doubly compressed, extract also the file *reactome.graphdb.tar* to the same directory to finally obtain a folder with the uncompressed database files, i.e. "reactome.graphdb.v66". The resulting directory structure should look like: "C:\Users\luisp\neo4j-community-3.5.0\data\databases\reactome.graphdb.v66\\"
+
+* Modify the Neo4j configuration file "C:\Users\luisp\neo4j-community-3.5.0\conf\neo4j.conf":
+  * For easy access to the data, disable the authentication by uncommenting the line:
+  ~~~~
+  #dbms.security.auth_enabled=false
+  ~~~~
+
+    Remove the '#' character at the beginning of the line:
+
+  ~~~~
+  dbms.security.auth_enabled=false
+  ~~~~
+
+  * In a simmilar way, allow Neo4j to upgrade the database if needed:
+  ~~~~
+  #dbms.allow_upgrade=true --> dbms.allow_upgrade=true
+  ~~~~
+
+  * Finally, uncomment the active_database line and set as default the database downloaded from Reactome:
+  ~~~~
+  #dbms.active_database=graph.db --> dbms.active_database=reactome.graphdb.v66
+  ~~~~
+
+## Run the Neo4j Browser
+
+  * From a command window located at: "C:\Users\username\neo4j-community-3.5.0\bin", run the command:
+    ~~~~ 
+    neo4j console
+    ~~~~
+  * Open a browser at [http://localhost:7474/](http://localhost:7474/)
+
+## Get the Mapping data
+
+Obtain the number of reactions and pathways where each protein or proteoform participates in the Reactome database:
+
+* Number of reactions and pathways for each protein:
+~~~~
+MATCH (p:Pathway{speciesName:"Homo sapiens"})-[:hasEvent*]->
+(r:Reaction{speciesName: "Homo sapiens"})-[:input|output|catalystActivity|physicalEntity|regulatedBy|regulator|hasComponent|hasMember|hasCandidate*]->
+(pe:PhysicalEntity{speciesName:'Homo sapiens'})-[:referenceEntity]->(re:ReferenceEntity{databaseName:'UniProt'})
+WITH DISTINCT p, r, re.identifier as PROTEIN
+RETURN  DISTINCT PROTEIN, count(r) as NUM_REACTIONS, count(p) as NUM_PATHWAYS
+  ORDER BY PROTEIN
+~~~~
+
+Store the result data to a file called: _"num_pathways_per_protein.csv"_
+
+* Number of reactions and pathways for each proteoform:
+~~~~
+MATCH (p:Pathway{speciesName:"Homo sapiens"})-[:hasEvent*]->
+(r:Reaction{speciesName: "Homo sapiens"})-[:input|output|catalystActivity|physicalEntity|regulatedBy|regulator|hasComponent|hasMember|hasCandidate*]->
+(pe:PhysicalEntity{speciesName:'Homo sapiens'})-[:referenceEntity]->(re:ReferenceEntity{databaseName:'UniProt'})
+WITH DISTINCT  p, r, pe, re                
+OPTIONAL MATCH (pe)-[:hasModifiedResidue]->(tm:TranslationalModification)-[:psiMod]->(mod:PsiMod)
+WITH DISTINCT p, r, pe,
+                re.identifier AS PROTEIN,
+                CASE WHEN re.variantIdentifier IS NOT NULL THEN re.variantIdentifier ELSE re.identifier END AS ISOFORM,
+                tm.coordinate as COORDINATE, 
+                mod.identifier as TYPE 
+ORDER BY TYPE, COORDINATE
+WITH DISTINCT p, r, pe, PROTEIN, ISOFORM,
+                COLLECT(TYPE + ":" + CASE WHEN COORDINATE IS NOT NULL THEN COORDINATE ELSE "null" END) AS PTMS 
+WITH DISTINCT p, r, pe, PROTEIN, ISOFORM + PTMS as PROTEOFORM
+RETURN DISTINCT PROTEIN, PROTEOFORM, count(r) as NUM_REACTIONS, count(p) as NUM_PATHWAYS
+ORDER BY PROTEIN, PROTEOFORM
+~~~~
+
+Store the result data to a file called: _"num_pathways_per_proteoform.csv"_
+
+Note: These two previous queries only show the proteins and proteoforms that have an annotation stating that they participate in at least a Reaction and a Pathway.
+
+* Get reactions and pathways where each gene participates:
+~~~~
+MATCH (p:Pathway{speciesName:"Homo sapiens"})-[:hasEvent*]->(r:Reaction{speciesName: "Homo sapiens"})-[:input|output|catalystActivity|physicalEntity|regulatedBy|regulator|hasComponent|hasMember|hasCandidate*]->(pe:PhysicalEntity{speciesName:'Homo sapiens'})-[:referenceEntity]->(re:ReferenceEntity{databaseName:'UniProt'})
+WHERE size(re.geneName) > 0  
+UNWIND re.geneName as GENE
+RETURN DISTINCT GENE, r.stId as REACTION_STID, p.stId as PATHWAY_STID, re.identifier as PROTEIN
+ORDER BY GENE, PROTEIN, PATHWAY_STID, REACTION_STID
+~~~~
+
+* Get reactions and pathways where each protein participates:
+~~~~
+MATCH (p:Pathway{speciesName:"Homo sapiens"})-[:hasEvent*]->(r:Reaction{speciesName:"Homo sapiens"}),
+(r)-[:input|output|catalystActivity|physicalEntity|regulatedBy|regulator|hasComponent|hasMember|hasCandidate*]->(pe:PhysicalEntity{speciesName:"Homo sapiens"}),
+(pe)-[:referenceEntity]->(re:ReferenceEntity{databaseName:"UniProt"})
+RETURN DISTINCT re.identifier as PROTEIN, r.stId as REACTION_STID, p.stId as PATHWAY_STID, r.displayName as REACTION_NAME, p.displayName as PATHWAY_NAME
+ORDER BY PROTEOFORM, PATHWAY_STID, REACTION_STID
+~~~~
+
+* Get reactions and pathways where each proteoform participates:
+~~~~
+MATCH (p:Pathway{speciesName:"Homo sapiens"})-[:hasEvent*]->(r:Reaction{speciesName: "Homo sapiens"})-[:input|output|catalystActivity|physicalEntity|regulatedBy|regulator|hasComponent|hasMember|hasCandidate*]->(pe:PhysicalEntity{speciesName:'Homo sapiens'})-[:referenceEntity]->(re:ReferenceEntity{databaseName:'UniProt'})
+WITH DISTINCT p, r, pe, re
+OPTIONAL MATCH (pe)-[:hasModifiedResidue]->(tm:TranslationalModification)-[:psiMod]->(mod:PsiMod)
+WITH DISTINCT p, r, pe,
+                re.identifier AS PROTEIN,
+                CASE WHEN re.variantIdentifier IS NOT NULL THEN re.variantIdentifier ELSE re.identifier END AS ISOFORM,
+                tm.coordinate as COORDINATE, 
+                mod.identifier as TYPE 
+ORDER BY TYPE, COORDINATE
+WITH DISTINCT p, r, pe, PROTEIN, ISOFORM, COLLECT(TYPE + ":" + CASE WHEN COORDINATE IS NOT NULL THEN COORDINATE ELSE "null" END) AS PTMS 
+WITH DISTINCT p, r, pe, PROTEIN, ISOFORM + PTMS as PROTEOFORM
+RETURN DISTINCT PROTEOFORM, r.stId as REACTION_STID, p.stId as PATHWAY_STID
+ORDER BY PROTEOFORM, PATHWAY_STID, REACTION_STID
+~~~~
+
+## Run the analysis program
+
+Execute the analysis application in C++. 
+
+
