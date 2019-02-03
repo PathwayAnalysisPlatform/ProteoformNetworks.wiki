@@ -1,4 +1,89 @@
-# Steps to execute
+#	2. Improved pathway search and analysis
+
+1. Get number of reactions and pathways by each protein:  
+~~~~
+MATCH (p:Pathway{speciesName:"Homo sapiens"})-[:hasEvent*]->(r:Reaction{speciesName: "Homo sapiens"})-[:input|output|catalystActivity|physicalEntity|regulatedBy|regulator|hasComponent|hasMember|hasCandidate*]->(pe:PhysicalEntity{speciesName:'Homo sapiens'})-[:referenceEntity]->(re:ReferenceEntity{databaseName:'UniProt'})
+RETURN DISTINCT count(DISTINCT p) as pathways, count(DISTINCT r) as reactions, re.identifier as protein
+ORDER BY protein
+~~~~
+
+2. Get the number of hits by proteoform:  
+~~~~
+MATCH (p:Pathway{speciesName:"Homo sapiens"})-[:hasEvent*]->(r:Reaction{speciesName: "Homo sapiens"})-[:input|output|catalystActivity|physicalEntity|regulatedBy|regulator|hasComponent|hasMember|hasCandidate*]->(pe:PhysicalEntity{speciesName:'Homo sapiens'})-[:referenceEntity]->(re:ReferenceEntity{databaseName:'UniProt'})
+WITH DISTINCT p, r, pe, re
+OPTIONAL MATCH (pe)-[:hasModifiedResidue]->(tm:TranslationalModification)-[:psiMod]->(mod:PsiMod)
+WITH DISTINCT p, r, pe.stId AS physicalEntity,
+                re.identifier AS protein,
+                re.variantIdentifier AS isoform,
+                tm.coordinate as coordinate, 
+                mod.identifier as type ORDER BY type, coordinate
+WITH DISTINCT p, r, physicalEntity,
+				protein,
+                CASE WHEN isoform IS NOT NULL THEN isoform ELSE protein END as isoform,
+                COLLECT(type + ":" + CASE WHEN coordinate IS NOT NULL THEN coordinate ELSE "null" END) AS ptms
+RETURN DISTINCT count(DISTINCT p) as pathways, count(DISTINCT r) as reactions, (CASE WHEN isoform IS NOT NULL THEN isoform ELSE protein END + ptms) as proteoform
+ORDER BY proteoform
+~~~~
+
+# 3. Improved structure of the interaction networks
+
+1. Get number of proteoforms per protein:
+~~~~
+MATCH (pe:PhysicalEntity{speciesName:'Homo sapiens'})-[:referenceEntity]->(re:ReferenceEntity{databaseName:'UniProt'})
+WITH DISTINCT pe, re
+OPTIONAL MATCH (pe)-[:hasModifiedResidue]->(tm:TranslationalModification)-[:psiMod]->(mod:PsiMod)
+WITH DISTINCT pe.stId AS physicalEntity,
+                re.identifier AS protein,
+                re.variantIdentifier AS isoform,
+                tm.coordinate as coordinate, 
+                mod.identifier as type ORDER BY type, coordinate
+WITH DISTINCT physicalEntity,
+				protein,
+                CASE WHEN isoform IS NOT NULL THEN isoform ELSE protein END as isoform,
+                COLLECT(type + ":" + CASE WHEN coordinate IS NOT NULL THEN coordinate ELSE "null" END) AS ptms
+WITH DISTINCT protein, (CASE WHEN isoform IS NOT NULL THEN isoform ELSE protein END + ptms) as proteoform
+RETURN protein, count(DISTINCT proteoform) as proteoforms
+~~~~
+
+2. Get average number of proteoforms:
+~~~~
+MATCH (pe:PhysicalEntity{speciesName:'Homo sapiens'})-[:referenceEntity]->(re:ReferenceEntity{databaseName:'UniProt'})
+WITH DISTINCT pe, re
+OPTIONAL MATCH (pe)-[:hasModifiedResidue]->(tm:TranslationalModification)-[:psiMod]->(mod:PsiMod)
+WITH DISTINCT pe.stId AS physicalEntity,
+                re.identifier AS protein,
+                re.variantIdentifier AS isoform,
+                tm.coordinate as coordinate, 
+                mod.identifier as type ORDER BY type, coordinate
+WITH DISTINCT physicalEntity,
+				protein,
+                CASE WHEN isoform IS NOT NULL THEN isoform ELSE protein END as isoform,
+                COLLECT(type + ":" + CASE WHEN coordinate IS NOT NULL THEN coordinate ELSE "null" END) AS ptms
+WITH DISTINCT protein, (CASE WHEN isoform IS NOT NULL THEN isoform ELSE protein END + ptms) as proteoform
+WITH protein, count(DISTINCT proteoform) as proteoforms
+RETURN avg(proteoforms) as average_proteoforms
+~~~~
+
+3. Get average number of proteoforms for modified proteins:
+~~~~
+MATCH (pe:PhysicalEntity{speciesName:'Homo sapiens'})-[:referenceEntity]->(re:ReferenceEntity{databaseName:'UniProt'})
+WITH DISTINCT pe, re
+MATCH (pe)-[:hasModifiedResidue]->(tm:TranslationalModification)-[:psiMod]->(mod:PsiMod)
+WITH DISTINCT pe.stId AS physicalEntity,
+                re.identifier AS protein,
+                re.variantIdentifier AS isoform,
+                tm.coordinate as coordinate, 
+                mod.identifier as type ORDER BY type, coordinate
+WITH DISTINCT physicalEntity,
+				protein,
+                CASE WHEN isoform IS NOT NULL THEN isoform ELSE protein END as isoform,
+                COLLECT(type + ":" + CASE WHEN coordinate IS NOT NULL THEN coordinate ELSE "null" END) AS ptms
+WITH DISTINCT protein, (CASE WHEN isoform IS NOT NULL THEN isoform ELSE protein END + ptms) as proteoform
+WITH protein, count(DISTINCT proteoform) as proteoforms
+RETURN avg(proteoforms) as average_proteoforms
+~~~~
+
+4. Run the script located at: _src/R/1_Degree/average.R_
 
 # Artefactual overlap
 
@@ -111,7 +196,7 @@ Follow the same steps of the artefactual overlap.
 
 * Download the data of all GWAS from https://www.ncbi.nlm.nih.gov/gap/phegeni and store it at resources/PheGenI/
 
-# Degree reduction
+# Degree Analysis
 
 ## Set up the environment
 
@@ -211,7 +296,7 @@ MATCH (p:Pathway{speciesName:"Homo sapiens"})-[:hasEvent*]->(r:Reaction{speciesN
 (r)-[:input|output|catalystActivity|physicalEntity|regulatedBy|regulator|hasComponent|hasMember|hasCandidate*]->(pe:PhysicalEntity{speciesName:"Homo sapiens"}),
 (pe)-[:referenceEntity]->(re:ReferenceEntity{databaseName:"UniProt"})
 RETURN DISTINCT re.identifier as PROTEIN, r.stId as REACTION_STID, p.stId as PATHWAY_STID, r.displayName as REACTION_NAME, p.displayName as PATHWAY_NAME
-ORDER BY PROTEOFORM, PATHWAY_STID, REACTION_STID
+ORDER BY PROTEIN, PATHWAY_STID, REACTION_STID
 ~~~~
 
 * Get reactions and pathways where each proteoform participates:
@@ -226,7 +311,7 @@ WITH DISTINCT p, r, pe,
                 mod.identifier as TYPE 
 ORDER BY TYPE, COORDINATE
 WITH DISTINCT p, r, pe, PROTEIN, ISOFORM, COLLECT(TYPE + ":" + CASE WHEN COORDINATE IS NOT NULL THEN COORDINATE ELSE "null" END) AS PTMS 
-WITH DISTINCT p, r, pe, PROTEIN, ISOFORM + PTMS as PROTEOFORM
+WITH DISTINCT p, r, pe, PROTEIN, ISOFORM + ";" + PTMS as PROTEOFORM
 RETURN DISTINCT PROTEOFORM, r.stId as REACTION_STID, p.stId as PATHWAY_STID
 ORDER BY PROTEOFORM, PATHWAY_STID, REACTION_STID
 ~~~~
@@ -235,4 +320,8 @@ ORDER BY PROTEOFORM, PATHWAY_STID, REACTION_STID
 
 Execute the analysis application in C++. 
 
+# Other examples:
 
+* [Historic progression of PTM annotations](https://github.com/PathwayAnalysisPlatform/ProteoformNetworks/wiki/Historic)
+
+* [Search improvement results](https://github.com/PathwayAnalysisPlatform/ProteoformNetworks/wiki/Improvement)
