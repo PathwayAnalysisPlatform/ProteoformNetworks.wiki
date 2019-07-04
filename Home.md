@@ -1,12 +1,9 @@
 This project compares the gene, protein and [proteoform](https://github.com/PathwayAnalysisPlatform/ProteoformNetworks/wiki/Concepts#proteoform) networks for functional analysis studies. 
 
-Basic concepts are explained [here](https://github.com/PathwayAnalysisPlatform/ProteoformNetworks/wiki/Concepts).
+We explore concrete situations that make evident the differences between both types of networks:
 
-We want to prove that proteoform networks provide multiple advantages for functional analysis over protein or gene networks.
+1. [Variation in disease module overlap](https://github.com/PathwayAnalysisPlatform/ProteoformNetworks/wiki/Disease-Module-Overlap-Analysis) (Work in progress)
+1. [Proteoform networks show different robustness](https://github.com/PathwayAnalysisPlatform/ProteoformNetworks/wiki/Network-Robustness-Analysis) 
+1. [Differences in reaction and pathway mapping](https://github.com/PathwayAnalysisPlatform/ProteoformNetworks/wiki/Mapping-Analysis) 
 
-Therefore we provide examples for the following assertions:
-
-1. [More specific reaction and pathway mapping](https://github.com/PathwayAnalysisPlatform/ProteoformNetworks/wiki/1-node-degree-analysis)
-1. [Disease modules in Proteoform networks have robustness and network properties](https://github.com/PathwayAnalysisPlatform/ProteoformNetworks/wiki/2-Percolation-Analysis)
-1. [Proteoform networks can rule out gene level only module overlap](https://github.com/PathwayAnalysisPlatform/ProteoformNetworks/wiki/3-Rule-Out-Gene-Centric-Overlap)
-1. [Proteoform networks can show key post translational modifications linking multiple diseases or biological processes](https://github.com/PathwayAnalysisPlatform/ProteoformNetworks/wiki/4-key-PTMs-overlap)
+Main concepts employed in these analyses are explained [here](https://github.com/PathwayAnalysisPlatform/ProteoformNetworks/wiki/Concepts).
