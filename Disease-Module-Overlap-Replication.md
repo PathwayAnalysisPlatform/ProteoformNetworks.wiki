@@ -19,7 +19,9 @@ Note: Delete the header line of the file.
 
 * Download disease - gene association data from PheGenI<sup>[\[2\]](#references)</sup> from [here](https://www.ncbi.nlm.nih.gov/projects/gap/eqtl/EpiViewBE.cgi?type=dl.tab).  
 
-* Read gene sets for each Trait (disease or Phenotype) from the PheGenI data using a genome wide cutoff (p-value < 5 x 10<sup>-8</sup>) and filtering to only those genes also in the Reactome database.
+* Filter records using a genome wide cutoff (p-value < 5 x 10<sup>-8</sup>).
+
+* Read gene sets for each Trait (disease or Phenotype) from the PheGenI data and filter to only those genes also in the Reactome database.
   * Compile:
   ~~~~~
   g++ src/Cpp/main.cpp src/Cpp/overlap.cpp src/Cpp/bimap.cpp src/Cpp/phegeni.cpp src/Cpp/utility.cpp -o Debug/analysis -std=c++17

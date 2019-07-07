@@ -26,7 +26,7 @@ The full data set can be downloaded from [here](https://www.ncbi.nlm.nih.gov/pro
 
 The data is a tab separated file with columns for _Trait_, _P-Value_, and _Gene Id_ among others. To create the gene sets, we select only genes which have a SNP associated to a trait withing a cuttoff p-value of 5 x 10<sup>-8</sup> for a genome wide significance, in a similar fashion as a reference study<sup>[\[3\]](#references)</sup>.
 
-The number of phenotypes considered are TODO. You can find the list of phenotypes [here](https://github.com/PathwayAnalysisPlatform/ProteoformNetworks/wiki/Disease-Module-Overlap-Replication).
+The number of phenotypes considered are 846 with 3292 genes associated to them.
 
 Details on the implementation [here](https://github.com/PathwayAnalysisPlatform/ProteoformNetworks/wiki/Disease-Module-Overlap-Replication).
 
