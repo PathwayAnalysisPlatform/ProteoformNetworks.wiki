@@ -30,17 +30,19 @@ The number of phenotypes considered are 846 with 3292 genes associated to them.
 
 Details on the implementation [here](https://github.com/PathwayAnalysisPlatform/ProteoformNetworks/wiki/Disease-Module-Overlap-Replication).
 
-## Create disease modules
-
 Dataset statistics: 
-* Number of traits: TODO
+* Number of traits: 790
 * Disease pairs with at least one module containing modified proteoforms: __947418__
 * Total number of disease pairs: __1378276__
 * Disease pairs with at least one module containing 90% modified proteins: __4696__
 
-## Find pairs of overlapping diseases
+## Calculate the overlapping score for all pairs of traits
 
-For the next steps it is not necessary to consider the pairs of diseases that do not overlap with each other, since the modules not overlapping at gene level, will not overlap in proteoform level either. From another perspective, the proteoform network only shows a different overlapping score, but not create an overlap where there was no overlap.
+### Overlapping score 1:
+
+The score<sup>[\[3\]](#references)</sup> compares the distances between nodes in the same disease module to the distances between nodes of different modules. Given a pair of disease modules _A_ and _B_ it calculates the average distance between nodes of _A_ and then the distances between nodes in _B_. Afterwards, it calculates the average distance between each node in _A_ to each node in _B_. Finally, it calculates the difference between those averages.
+
+<a href="https://www.codecogs.com/eqnedit.php?latex=s_{AB}&space;\equiv&space;\langle&space;d_{AB}&space;\rangle&space;-&space;\frac{\langle&space;d_{AA}&space;\rangle&space;&plus;&space;\langle&space;d_{BB}&space;\rangle&space;}{2}" target="_blank"><img src="https://latex.codecogs.com/gif.latex?s_{AB}&space;\equiv&space;\langle&space;d_{AB}&space;\rangle&space;-&space;\frac{\langle&space;d_{AA}&space;\rangle&space;&plus;&space;\langle&space;d_{BB}&space;\rangle&space;}{2}" title="s_{AB} \equiv \langle d_{AB} \rangle - \frac{\langle d_{AA} \rangle + \langle d_{BB} \rangle }{2}" /></a>
 
 # References
 
