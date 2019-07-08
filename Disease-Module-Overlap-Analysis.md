@@ -42,7 +42,7 @@ Dataset statistics:
 
 The score<sup>[\[3\]](#references)</sup> compares the distances between nodes in the same disease module to the distances between nodes of different modules. Given a pair of disease modules _A_ and _B_ it calculates the average distance between nodes of _A_ and then the distances between nodes in _B_. Afterwards, it calculates the average distance between each node in _A_ to each node in _B_. Finally, it calculates the difference between those averages.
 
-[[https://github.com/username/repository/blob/master/figures/formulas/score1.gif]]
+[[https://raw.githubusercontent.com/wiki/PathwayAnalysisPlatform/ProteoformNetworks/figures/formulas/score1.gif]]
 
 # References
 
