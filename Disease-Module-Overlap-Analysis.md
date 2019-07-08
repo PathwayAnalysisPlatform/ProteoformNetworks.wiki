@@ -42,7 +42,7 @@ Dataset statistics:
 
 The score<sup>[\[3\]](#references)</sup> compares the distances between nodes in the same disease module to the distances between nodes of different modules. Given a pair of disease modules _A_ and _B_ it calculates the average distance between nodes of _A_ and then the distances between nodes in _B_. Afterwards, it calculates the average distance between each node in _A_ to each node in _B_. Finally, it calculates the difference between those averages.
 
-<a href="https://www.codecogs.com/eqnedit.php?latex=s_{AB}&space;\equiv&space;\langle&space;d_{AB}&space;\rangle&space;-&space;\frac{\langle&space;d_{AA}&space;\rangle&space;&plus;&space;\langle&space;d_{BB}&space;\rangle&space;}{2}" target="_blank"><img src="https://latex.codecogs.com/gif.latex?s_{AB}&space;\equiv&space;\langle&space;d_{AB}&space;\rangle&space;-&space;\frac{\langle&space;d_{AA}&space;\rangle&space;&plus;&space;\langle&space;d_{BB}&space;\rangle&space;}{2}" title="s_{AB} \equiv \langle d_{AB} \rangle - \frac{\langle d_{AA} \rangle + \langle d_{BB} \rangle }{2}" /></a>
+
 
 # References
 
