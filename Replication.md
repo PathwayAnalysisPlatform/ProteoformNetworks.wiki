@@ -1,16 +1,47 @@
-# 1. Overlap analysis
+# Overlap analysis
 
-#### Create gene sets for each gene set
+## 1. Download and transform the data
 
-## Create disease modules
+1.1 Download and install Neo4j Community Edition: 
 
-## Find pairs of overlapping diseases
+https://neo4j.com/download-center/#community
 
-## Examples of pathways with gene level only overlap
+1.2 Extract to the desired location, for example:
+~~~~
+ C:\Program Files\Neo4j\
+~~~~
 
-* Get the protein and proteoform lists from the graph database in NEO4J console.
+1.3 Download Reactome graph database:
 
-Gene list:
+https://reactome.org/download/current/reactome.graphdb.tgz
+
+1.4 Extract the contents to the the Neo4j directory:
+~~~~
+C:\Program Files\Neo4j\neo4j-community-3.5.12\data\databases
+~~~~
+
+1.5 Edit _neo4j.conf_ file.
+
+* Disable the authentication.
+* Enable upgrade from an older version.
+* (Optional) Set the correct name of the database, if the name of the graph.db folder was changed.
+
+1.6 Run Neo4j with the command: 
+~~~~
+C:\Program Files\Neo4j\neo4j-community-3.5.12\bin\neo4j console 
+~~~~
+
+1.7 Create gene, protein and proteoform csv files
+
+At the Neo4j browser: http://localhost:7474/browser/
+
+Execute the Cypher queries to get the lists of genes, proteins and protoeforms. Save the result files with the user interface button to "Export CSV" in the project directories:
+
+* _resources/Reactome/v70/Genes/_
+* _resources/Reactome/v70/Proteins/_
+* _resources/Reactome/v70/Proteoforms/_
+
+* Genes:
 ~~~~
 MATCH (ewas:EntityWithAccessionedSequence{speciesName:'Homo sapiens'})-[:referenceEntity]->(re:ReferenceEntity{databaseName:'UniProt'})
 WITH re.identifier as protein, re.geneName as genes
@@ -19,13 +50,13 @@ UNWIND genes as gene
 RETURN DISTINCT gene
 ~~~~
 
-Protein list:
+* Proteins:
 ~~~~
 MATCH (pe:PhysicalEntity{speciesName:"Homo sapiens"})-[:referenceEntity]->(re:ReferenceEntity{databaseName:"UniProt"})
 RETURN DISTINCT re.identifier as protein
 ~~~~
 
-Proteoform list:
+* Proteoform:
 ~~~~
 MATCH (pe:PhysicalEntity{speciesName:'Homo sapiens'})-[:referenceEntity]->(re:ReferenceEntity{databaseName:'UniProt'})
 WITH DISTINCT pe, re
@@ -41,36 +72,17 @@ WITH DISTINCT physicalEntity,
                 COLLECT(type + ":" + CASE WHEN coordinate IS NOT NULL THEN coordinate ELSE "null" END) AS ptms
                 RETURN DISTINCT isoform, ptms
                 ORDER BY isoform, ptms
-~~~~
+~~~~ 
 
 Then convert the proteoform format from NEO4J to SIMPLE. Use PathwayMatcher class called ProteoformFormatConverter.
 ~~~~
- java -cp PathwayMatcher.jar matcher.tools.ProteoformFormatConverter Reactome/v69/ proteoforms_neo4j.csv proteoforms.csv
+ java -cp PathwayMatcher.jar matcher.tools.ProteoformFormatConverter Reactome/v70/Proteoforms/ all_proteoforms_v70_neo4j.csv all_proteoforms_v70_simple.csv
 ~~~~
 
-* Find out the gene, protein and proteoform members of each pathway. For this we execute PathwayMatcher and get the whole search result.
+* Execute Jupyter notebook called: _overlap_analysis.ipynb_
 
-Genes:
-~~~~
-java -jar PathwayMatcher.jar -t gene -i reactome/all_genes.csv -o reactome/all_genes/
-~~~~
+* Execute main C++ program to create modules and calculate overlaps.
 
-Proteins:
-~~~~
-java -jar PathwayMatcher.jar -t uniprot -i reactome/all_proteins.csv -o reactome/all_proteins/
-~~~~
-
-Proteoforms:
-~~~~
-java -jar PathwayMatcher.jar -t proteoform -i reactome/all_proteoforms.csv -o reactome/all_proteoforms/ -m strict
-~~~~
-
-* Execute main C++ program to create the pathway sets and calculate overlaps:
-~~~~
-g++ src/3_rule_out_gene_centric_overlap/rule_out_gene_centric_overlap.cpp src/main.cpp -O3 -o Debug/analysis.exe
-~~~~
-
-From the report file ("reports/3_rule_out_gene_centric_overlap_analysis.txt") choose a pair of pathways to see the variation in overlap.
 
 * Get members of both pathways at the different levels of granularity. The pathway names, isoforms and post translational modifications responsible for decomposing the gene level only overlap will show up.
 
