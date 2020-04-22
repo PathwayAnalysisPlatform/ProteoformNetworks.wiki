@@ -1,4 +1,94 @@
-# Overlap analysis
+# Comparison of disease module analysis between granularity levels
+
+We create a gene interaction network from a pathway database (Reactome<sup>[\[1\]](#references)</sup>). Genes are the nodes and the links connect genes whose products participate in the same reactions accross the pathways. 
+
+Having gene sets related to diseases, we can delimit subnetworks by selecting nodes corresponding to genes in the set along with its connecting links. Each of this subnetworks are _disease modules_. 
+
+There are cases when two disease modules overlap (share common nodes) suggesting similarities between the diseases at molecular level. In this analysis we verify what happens when we convert the gene nodes, to proteoform nodes in the proteoform interaction network also created from the reference pathway database.
+
+## Analysis steps:
+
+1. Compare modules accross levels:
+    * Module sizes, variation and percentages
+    * Connection density
+1. Compare overlap scores
+    * Overlap coefficient
+        * Values, distribution
+    * Size variation vs score
+    * Selected examples with certain overlap size
+
+1. Read entities: genes, proteins and proteoforms
+1. [Get disease gene sets](#get-disease-gene-sets)
+1. [Create disease modules](#Create-disease-modules)
+1. Convert modules to proteoform modules
+1. Discard disconnected proteoforms from modules
+1. [Find pairs of overlapping diseases](#Find-pairs-of-overlapping-diseases)
+1. Calculate overlapping score for each overlapping pair at gene and proteoform level
+1. Make a distribution plot of all overlapping scores at gene and proteoform level
+1. Get the disease module pairs that got the biggest reduction in overlapping score
+1. Get the disease module pairs that got the biggest increase in overlapping score
+1. Check for pairs of overlapping diseases which have modified proteins as overlap
+
+## Get disease gene sets
+
+We get the disease to gene associations from [PheGenI](https://www.ncbi.nlm.nih.gov/gap/phegeni). This resources contains association results from multiple genome-wide association study (GWAS) where many single nucleotide polimorphisms (SNPs) were found associated to phenotypes (traits). Among those phenotypes, there are diseases.
+
+The full data set can be downloaded from [here](https://www.ncbi.nlm.nih.gov/projects/gap/eqtl/EpiViewBE.cgi?type=dl.tab).
+
+The data is a tab separated file with columns for _Trait_, _P-Value_, and _Gene Id_ among others. To create the gene sets, we select only genes which have a SNP associated to a trait withing a cuttoff p-value of 5 x 10<sup>-8</sup> for a genome wide significance, in a similar fashion as a reference study<sup>[\[3\]](#references)</sup>.
+
+The number of phenotypes considered are 846 with 3292 genes associated to them.
+
+Details on the implementation [here](https://github.com/PathwayAnalysisPlatform/ProteoformNetworks/wiki/Disease-Module-Overlap-Replication).
+
+Dataset statistics: 
+* Number of traits: 790
+* Disease pairs with at least one module containing modified proteoforms: __947418__
+* Total number of disease pairs: __1378276__
+* Disease pairs with at least one module containing 90% modified proteins: __4696__
+
+## Calculate the overlapping score for all pairs of traits
+
+### Overlapping score 1:
+
+The score<sup>[\[3\]](#references)</sup> compares the distances between nodes in the same disease module to the distances between nodes of different modules. Given a pair of disease modules _A_ and _B_ it calculates the average distance between nodes of _A_ and then the distances between nodes in _B_. Afterwards, it calculates the average distance between each node in _A_ to each node in _B_. Finally, it calculates the difference between those averages.
+
+[[https://raw.githubusercontent.com/wiki/PathwayAnalysisPlatform/ProteoformNetworks/figures/formulas/score1.gif]]
+
+# Replication
+
+## Analysis steps:
+
+* [Get disease gene sets](#get-disease-gene-sets)
+* [Create disease modules](#Create-disease-modules)
+
+## Get disease gene sets
+
+* Get list of genes from the Reactome<sup>[\[1\]](#references)</sup> graph database in NEO4J console:
+~~~~
+MATCH (ewas:EntityWithAccessionedSequence{speciesName:'Homo sapiens'})-[:referenceEntity]->(re:ReferenceEntity{databaseName:'UniProt'})
+WITH re.identifier as protein, re.geneName as genes
+WHERE size(genes) > 0  
+UNWIND genes as gene
+RETURN DISTINCT gene
+~~~~
+Note: Delete the header line of the file.
+
+* Download disease - gene association data from PheGenI<sup>[\[2\]](#references)</sup> from [here](https://www.ncbi.nlm.nih.gov/projects/gap/eqtl/EpiViewBE.cgi?type=dl.tab).  
+
+* Filter records using a genome wide cutoff (p-value < 5 x 10<sup>-8</sup>).
+
+* Read gene sets for each Trait (disease or Phenotype) from the PheGenI data and filter to only those genes also in the Reactome database.
+  * Compile:
+  ~~~~~
+  g++ src/Cpp/main.cpp src/Cpp/overlap.cpp src/Cpp/bimap.cpp src/Cpp/phegeni.cpp src/Cpp/utility.cpp -o Debug/analysis -std=c++17
+  ~~~~~
+  * Execute: 
+  ~~~~
+  ./Debug/analysis.exe
+  ~~~~
+
+  # Overlap analysis
 
 ## 1. Download and transform the data
 
@@ -323,48 +413,7 @@ Follow the same steps of the gene level only overlap.
 
 # Degree Analysis
 
-## Set up the environment
 
-* Install Neo4j Community Server following the [instructions](https://neo4j.com/docs/operations-manual/current/installation/).
-  * Download [Neo4j Community Edition 3.5.0](https://neo4j.com/download-center/#releases)
-  * Extract to a location that does not require super user permissions, such as "C:\Users\username\\"
-  * This directory will be the Neo4j home, i.e. "C:\Users\username\neo4j-community-3.5.0\\"
-
-* Download Reactome Graph database from [downloads page](https://reactome.org/download-data).
-
-* Extract the compressed *reactome.graphdb.tgz* graph database file to the databases directory in the Neo4j home:
-i.e. "C:\Users\username\neo4j-community-3.5.0\data\databases\\"
-* If the file is doubly compressed, extract also the file *reactome.graphdb.tar* to the same directory to finally obtain a folder with the uncompressed database files, i.e. "reactome.graphdb.v66". The resulting directory structure should look like: "C:\Users\luisp\neo4j-community-3.5.0\data\databases\reactome.graphdb.v66\\"
-
-* Modify the Neo4j configuration file "C:\Users\luisp\neo4j-community-3.5.0\conf\neo4j.conf":
-  * For easy access to the data, disable the authentication by uncommenting the line:
-  ~~~~
-  #dbms.security.auth_enabled=false
-  ~~~~
-
-    Remove the '#' character at the beginning of the line:
-
-  ~~~~
-  dbms.security.auth_enabled=false
-  ~~~~
-
-  * In a simmilar way, allow Neo4j to upgrade the database if needed:
-  ~~~~
-  #dbms.allow_upgrade=true --> dbms.allow_upgrade=true
-  ~~~~
-
-  * Finally, uncomment the active_database line and set as default the database downloaded from Reactome:
-  ~~~~
-  #dbms.active_database=graph.db --> dbms.active_database=reactome.graphdb.v66
-  ~~~~
-
-## Run the Neo4j Browser
-
-  * From a command window located at: "C:\Users\username\neo4j-community-3.5.0\bin", run the command:
-    ~~~~ 
-    neo4j console
-    ~~~~
-  * Open a browser at [http://localhost:7474/](http://localhost:7474/)
 
 ## Get the Mapping data
 
@@ -452,3 +501,14 @@ Execute the analysis application in C++.
 * [Search improvement results](https://github.com/PathwayAnalysisPlatform/ProteoformNetworks/wiki/Improvement)
 
 * [Proteoform interaction network evolution](https://github.com/PathwayAnalysisPlatform/ProteoformNetworks/wiki/Proteoform-interaction-network-evolution)
+
+
+# References
+
+\[1\] [McLaren, W. et al. The Ensembl Variant Effect Predictor. Genome Biology 17, 122, doi:10.1186/s13059-016-0974-4 (2016).
+](https://genomebiology.biomedcentral.com/articles/10.1186/s13059-016-0974-4)<br>
+\[2\] [Ramos, Erin M., et al. "Phenotype–Genotype Integrator (PheGenI): synthesizing genome-wide association study (GWAS) data with existing genomic resources." European Journal of Human Genetics 22.1 (2014): 144.](https://www.nature.com/articles/ejhg201396)<br>
+\[3\] [Menche, Jörg, et al. "Uncovering disease-disease relationships through the incomplete interactome." Science 347.6224 (2015): 1257601.](https://science.sciencemag.org/content/347/6224/1257601)<br>
+\[4\] [Fabregat, A. et al. The Reactome Pathway Knowledgebase. Nucleic acids research 46, D649-d655, doi:10.1093/nar/gkx1132 (2018).](https://academic-oup-com.pva.uib.no/nar/article/46/D1/D649/4626770)<br>
+\[5\] [Ramos, Erin M., et al. "Phenotype–Genotype Integrator (PheGenI): synthesizing genome-wide association study (GWAS) data with existing genomic resources." European Journal of Human Genetics 22.1 (2014): 144.](https://www.nature.com/articles/ejhg201396)<br>
+\[6\] [Menche, Jörg, et al. "Uncovering disease-disease relationships through the incomplete interactome." Science 347.6224 (2015): 1257601.](https://science.sciencemag.org/content/347/6224/1257601)<br>
