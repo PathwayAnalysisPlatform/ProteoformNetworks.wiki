@@ -332,12 +332,12 @@ WITH DISTINCT pe,
 ORDER BY TYPE, COORDINATE
 WITH DISTINCT pe, PROTEIN, ISOFORM,
                 COLLECT(TYPE + ":" + CASE WHEN COORDINATE IS NOT NULL THEN COORDINATE ELSE "null" END) AS PTMS
-RETURN DISTINCT PROTEIN, ISOFORM + PTMS as PROTEOFORM
+RETURN DISTINCT ISOFORM, PTMS
 ~~~~
 
 Then convert the proteoform format from NEO4J to SIMPLE. Use PathwayMatcher class called ProteoformFormatConverter.
 ~~~~
-java -cp PathwayMatcher.jar no.uib.pap.pathwaymatcher.tools.ProteoformFormatConverter reactome/ all_proteoforms_neo4j.csv all_proteoforms.csv
+java -cp PathwayMatcher.jar matcher.tools.ProteoformFormatConverter Reactome/v72/Proteoforms/ all_proteoforms_neo4j_v72.csv all_proteoforms_v72.csv
 ~~~~
 
 * Find out the gene, protein and proteoform members of each pathway. For this we execute PathwayMatcher and get the whole search result.
