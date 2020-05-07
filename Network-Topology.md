@@ -61,21 +61,22 @@ The script contains functions to perform these steps:
 
   * Genes:
 ~~~~
-java -jar PathwayMatcher.jar -t gene -i reactome/all_genes.csv -o reactome/all_genes/
+java -jar PathwayMatcher.jar match-genes -i Reactome/v72/genes/all_genes_v72.csv -o reactome/v72/genes/ -g
 ~~~~
 
 * Proteins:
 ~~~~
-java -jar PathwayMatcher.jar -t uniprot -i reactome/all_proteins.csv -o reactome/all_proteins/
+java -jar PathwayMatcher.jar match-uniprot -i Reactome/v72/proteins/all_proteins_v72.csv -o reactome/v72/proteins/ -g
 ~~~~
 
 * Proteoforms:
 ~~~~
-java -jar PathwayMatcher.jar -t proteoform -i reactome/all_proteoforms.csv -o reactome/all_proteoforms/ -m strict
+java -jar PathwayMatcher.jar match-proteoforms -i Reactome/v72/proteoforms/all_proteoforms_v72.csv -o reactome/v72/proteoforms/ -g
 ~~~~
 
+6. Calculates the min, max and average number of connections per node of each interaction network.
 
-
+7. Finds the articulation points and bridges in the network.
 
 
 # References
