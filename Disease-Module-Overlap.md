@@ -1,21 +1,22 @@
-# Comparison of disease module analysis between granularity levels
+# Comparison of disease module analysis accross granularity levels
 
 We create a gene interaction network from a pathway database (Reactome<sup>[\[1\]](#references)</sup>). Genes are the nodes and the links connect genes whose products participate in the same reactions accross the pathways. 
 
 Having gene sets related to diseases, we can delimit subnetworks by selecting nodes corresponding to genes in the set along with its connecting links. Each of this subnetworks are _disease modules_. 
 
-There are cases when two disease modules overlap (share common nodes) suggesting similarities between the diseases at molecular level. In this analysis we verify what happens when we convert the gene nodes, to proteoform nodes in the proteoform interaction network also created from the reference pathway database.
+There are cases when two disease modules overlap (share common nodes) suggesting similarities between the diseases at molecular level. In this analysis we verify what happens when we convert gene nodes into proteoform nodes as a proteoform interaction network also created from the reference pathway database.
 
-## Analysis steps:
-
-1. Compare modules accross levels:
+## Results:
+1. Comparison of modules accross levels:
     * Module sizes, variation and percentages
     * Connection density
-1. Compare overlap scores
-    * Overlap coefficient
-        * Values, distribution
+    * Module topology metrics
+1. Comparison of overlap scores
+    * Overlap coefficient: Values, distribution
     * Size variation vs score
     * Selected examples with certain overlap size
+
+## Analysis procedure:
 
 1. Read entities: genes, proteins and proteoforms
 1. [Get disease gene sets](#get-disease-gene-sets)
@@ -77,6 +78,7 @@ Note: Delete the header line of the file.
 * Download disease - gene association data from PheGenI<sup>[\[2\]](#references)</sup> from [here](https://www.ncbi.nlm.nih.gov/projects/gap/eqtl/EpiViewBE.cgi?type=dl.tab).  
 
 * Filter records using a genome wide cutoff (p-value < 5 x 10<sup>-8</sup>).
+Use the script: _src\Python\filter_genes.py_
 
 * Read gene sets for each Trait (disease or Phenotype) from the PheGenI data and filter to only those genes also in the Reactome database.
   * Compile:
@@ -127,9 +129,9 @@ At the Neo4j browser: http://localhost:7474/browser/
 
 Execute the Cypher queries to get the lists of genes, proteins and protoeforms. Save the result files with the user interface button to "Export CSV" in the project directories:
 
-* _resources/Reactome/v70/Genes/_
-* _resources/Reactome/v70/Proteins/_
-* _resources/Reactome/v70/Proteoforms/_
+* _resources/Reactome/Genes/_
+* _resources/Reactome/Proteins/_
+* _resources/Reactome/Proteoforms/_
 
 * Genes:
 ~~~~
@@ -166,13 +168,26 @@ WITH DISTINCT physicalEntity,
 
 Then convert the proteoform format from NEO4J to SIMPLE. Use PathwayMatcher class called ProteoformFormatConverter.
 ~~~~
- java -cp PathwayMatcher.jar matcher.tools.ProteoformFormatConverter Reactome/v70/Proteoforms/ all_proteoforms_v70_neo4j.csv all_proteoforms_v70_simple.csv
+ java -cp PathwayMatcher.jar matcher.tools.ProteoformFormatConverter Reactome/Proteoforms/ all_proteoforms_v72_neo4j.csv all_proteoforms_v72_simple.csv
 ~~~~
 
-* Execute Jupyter notebook called: _overlap_analysis.ipynb_
+* Execute Jupyter notebook called: _analysis_disease_module.ipynb_
 
 * Execute main C++ program to create modules and calculate overlaps.
 
+Set the 10 required parameters:
+~~~~
+../../../resources/PheGenI/PheGenI_Association_genome_wide_significant.txt
+../../../resources/Reactome/genes.tsv
+../../../resources/Reactome/proteins.tsv
+../../../resources/Reactome/proteoforms.tsv
+../../../resources/Reactome/genes_interactions.tsv
+../../../resources/Reactome/proteins_interactions.tsv
+../../../resources/Reactome/proteoforms_interactions.tsv
+../../../resources/UniProt/mapping_proteins_to_genes.tsv
+../../../resources/UniProt/mapping_proteins_to_proteoforms.tsv
+../../../reports/modules/
+~~~~
 
 * Get members of both pathways at the different levels of granularity. The pathway names, isoforms and post translational modifications responsible for decomposing the gene level only overlap will show up.
 
@@ -337,7 +352,7 @@ RETURN DISTINCT ISOFORM, PTMS
 
 Then convert the proteoform format from NEO4J to SIMPLE. Use PathwayMatcher class called ProteoformFormatConverter.
 ~~~~
-java -cp PathwayMatcher.jar matcher.tools.ProteoformFormatConverter Reactome/v72/Proteoforms/ all_proteoforms_neo4j_v72.csv all_proteoforms_v72.csv
+java -cp PathwayMatcher.jar matcher.tools.ProteoformFormatConverter Reactome/Proteoforms/ all_proteoforms_neo4j_v72.csv all_proteoforms_v72.csv
 ~~~~
 
 * Find out the gene, protein and proteoform members of each pathway. For this we execute PathwayMatcher and get the whole search result.
@@ -489,18 +504,6 @@ WITH DISTINCT p, r, pe, PROTEIN, ISOFORM + ";" + PTMS as PROTEOFORM
 RETURN DISTINCT PROTEOFORM, r.stId as REACTION_STID, p.stId as PATHWAY_STID
 ORDER BY PROTEOFORM, PATHWAY_STID, REACTION_STID
 ~~~~
-
-## Run the analysis program
-
-Execute the analysis application in C++. 
-
-# Other examples:
-
-* [Historic progression of PTM annotations](https://github.com/PathwayAnalysisPlatform/ProteoformNetworks/wiki/Historic)
-
-* [Search improvement results](https://github.com/PathwayAnalysisPlatform/ProteoformNetworks/wiki/Improvement)
-
-* [Proteoform interaction network evolution](https://github.com/PathwayAnalysisPlatform/ProteoformNetworks/wiki/Proteoform-interaction-network-evolution)
 
 
 # References

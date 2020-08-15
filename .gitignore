@@ -4,3 +4,8 @@
 *.iws
 *.ipr
 *.eml
+build/CMakeCache.txt
+build/CMakeFiles/cmake.check_cache
+build/CMakeFiles/3.14.5/CMakeSystem.cmake
+build/.cmake/api/v1/query/client-vscode/query.json
+.vscode/settings.json
